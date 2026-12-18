@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASME Y14.5 Drawing Checker | Expert Tool</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --surface2: #243044;
+      --border: #2d3a4f;
+      --text: #e6edf5;
+      --text-muted: #8b9cb3;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #06b6d4;
+      --radius: 10px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .logo-icon {
+      width: 42px; height: 42px;
+      background: var(--accent);
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.1rem;
+    }
+    .logo h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .logo span {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+    nav {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+    nav button {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    nav button:hover { color: var(--text); background: var(--surface2); }
+    nav button.active {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1.75rem 1.25rem 3rem;
+    }
+    .panel {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+    .panel.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: none; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow);
+    }
+    .card h2 {
+      font-size: 1.2rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .card h3 {
+      font-size: 1rem;
+      margin: 1.25rem 0 0.5rem;
+      color: var(--accent);
+    }
+    .card p, .card li {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+    .card ul { padding-left: 1.25rem; margin: 0.5rem 0; }
+    .card li { margin-bottom: 0.35rem; }
+    /* Upload */
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      transition: all 0.2s;
+      cursor: pointer;
+      background: var(--surface2);
+    }
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(59,130,246,0.08);
+    }
+    .dropzone input { display: none; }
+    .dropzone .icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+    .dropzone strong { display: block; margin-bottom: 0.25rem; }
+    .file-info {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--surface2);
+      border-radius: 8px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .file-info.visible { display: flex; }
+    .btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 0.6rem 1.25rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-secondary:hover { background: var(--border); }
+    .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.8rem; }
+    /* FCF Validator */
+    .fcf-input-row {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+    .fcf-input-row input {
+      flex: 1;
+      min-width: 220px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.7rem 1rem;
+      border-radius: 8px;
+      font-size: 1.05rem;
+      font-family: 'Consolas', 'Monaco', monospace;
+    }
+    .fcf-input-row input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.25);
+    }
+    .fcf-preview {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      font-family: 'Consolas', monospace;
+      font-size: 1.15rem;
+      letter-spacing: 0.03em;
+      margin-bottom: 1rem;
+      min-height: 3rem;
+      display: flex;
+      align-items: center;
+      gap: 0.15rem;
+      flex-wrap: wrap;
+    }
+    .fcf-box {
+      border: 1.5px solid #94a3b8;
+      padding: 0.25rem 0.45rem;
+      background: #1e293b;
+      border-radius: 2px;
+    }
+    .results {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .result-item {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      background: var(--surface2);
+      border-left: 4px solid var(--border);
+    }
+    .result-item.pass { border-left-color: var(--success); }
+    .result-item.fail { border-left-color: var(--danger); }
+    .result-item.warn { border-left-color: var(--warning); }
+    .result-item .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      white-space: nowrap;
+      height: fit-content;
+    }
+    .badge.pass { background: rgba(34,197,94,0.2); color: var(--success); }
+    .badge.fail { background: rgba(239,68,68,0.2); color: var(--danger); }
+    .badge.warn { background: rgba(245,158,11,0.2); color: var(--warning); }
+    .result-item .msg { font-size: 0.9rem; color: var(--text); }
+    /* Checklist */
+    .checklist-cat {
+      margin-bottom: 1.5rem;
+    }
+    .checklist-cat h3 {
+      font-size: 1.05rem;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.4rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+    .check-item {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.65rem 0.5rem;
+      border-radius: 6px;
+      transition: background 0.12s;
+      cursor: pointer;
+    }
+    .check-item:hover { background: var(--surface2); }
+    .check-item input[type="checkbox"] {
+      width: 1.15rem;
+      height: 1.15rem;
+      margin-top: 0.15rem;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .check-item .content { flex: 1; }
+    .check-item .title {
+      font-weight: 500;
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+    .check-item .desc {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+    .progress-bar {
+      height: 8px;
+      background: var(--surface2);
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 1rem 0;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--success));
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    .progress-text {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      text-align: right;
+    }
+    /* Report */
+    #findingsList {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      margin-top: 1rem;
+    }
+    .finding {
+      background: var(--surface2);
+      border-radius: 8px;
+      padding: 0.9rem 1.1rem;
+      border-left: 4px solid var(--warning);
+    }
+    .finding.critical { border-left-color: var(--danger); }
+    .finding.info { border-left-color: var(--info); }
+    .finding .sev {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .finding .sev.critical { color: var(--danger); }
+    .finding .sev.warning { color: var(--warning); }
+    .finding .sev.info { color: var(--info); }
+    .finding .text { margin-top: 0.25rem; font-size: 0.92rem; }
+    /* Guidance */
+    .guidance-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+    .guide-card {
+      background: var(--surface2);
+      border-radius: 8px;
+      padding: 1.1rem;
+      border: 1px solid var(--border);
+    }
+    .guide-card h4 {
+      font-size: 0.95rem;
+      margin-bottom: 0.4rem;
+      color: var(--accent);
+    }
+    .guide-card p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      border-top: 1px solid var(--border);
+      margin-top: 2rem;
+    }
+    .note {
+      background: rgba(59,130,246,0.1);
+      border: 1px solid rgba(59,130,246,0.3);
+      border-radius: 8px;
+      padding: 0.9rem 1.1rem;
+      font-size: 0.88rem;
+      color: #93c5fd;
+      margin-bottom: 1.25rem;
+    }
+    .note strong { color: #bfdbfe; }
+    @media (max-width: 600px) {
+      header { padding: 1rem; }
+      .logo h1 { font-size: 1.1rem; }
+      main { padding: 1rem 0.75rem 2rem; }
+      .card { padding: 1.1rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <div class="logo-icon">Y14</div>
+      <div>
+        <h1>ASME Y14.5 Drawing Checker</h1>
+        <span>Expert prototype · Views · Dimensions · Tolerances · GD&amp;T</span>
+      </div>
+    </div>
+    <nav>
+      <button class="nav-btn active" data-panel="upload">Upload</button>
+      <button class="nav-btn" data-panel="fcf">FCF Validator</button>
+      <button class="nav-btn" data-panel="checklist">Checklist</button>
+      <button class="nav-btn" data-panel="report">Report</button>
+      <button class="nav-btn" data-panel="guidance">Guidance</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- UPLOAD PANEL -->
+    <section id="upload" class="panel active">
+      <div class="card">
+        <h2>📄 Submit Drawing (PDF)</h2>
+        <div class="note">
+          <strong>Prototype note:</strong> Full automated visual extraction of geometry, symbols and callouts from PDFs requires specialized computer-vision / multimodal AI models. This tool provides the expert checklist, live FCF validation, and a findings framework. For production automated analysis of entire drawings, consider commercial services that already implement ASME Y14.5 rule engines on top of drawing OCR.
+        </div>
+        <div class="dropzone" id="dropzone">
+          <div class="icon">📂</div>
+          <strong>Drop PDF here or click to browse</strong>
+          <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.35rem;">PDF engineering drawings only · Client-side handling</p>
+          <input type="file" id="fileInput" accept=".pdf,application/pdf">
+        </div>
+        <div class="file-info" id="fileInfo">
+          <div>
+            <strong id="fileName">—</strong>
+            <div style="font-size:0.8rem;color:var(--text-muted)" id="fileSize"></div>
+          </div>
+          <button class="btn btn-sm" id="clearFile">Clear</button>
+        </div>
+        <div style="margin-top:1.25rem;display:flex;gap:0.75rem;flex-wrap:wrap;">
+          <button class="btn" id="runSim" disabled>Generate Findings Template</button>
+          <button class="btn btn-secondary" id="goChecklist">Open Full Checklist</button>
+        </div>
+      </div>
+      <div class="card" id="simResults" style="display:none;">
+        <h2>Simulated Review Summary</h2>
+        <p>Use the Checklist and FCF Validator tabs to systematically review the drawing. Record issues in the Report tab.</p>
+        <ul>
+          <li>Verify projection method matches the projection symbol.</li>
+          <li>Confirm every feature is fully defined (no scaling required).</li>
+          <li>Check every feature control frame with the FCF Validator.</li>
+          <li>Ensure datums exist, are correctly ordered, and are functionally relevant.</li>
+          <li>Confirm locating dimensions for position/profile are basic.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- FCF VALIDATOR -->
+    <section id="fcf" class="panel">
+      <div class="card">
+        <h2>📐 Feature Control Frame Validator</h2>
+        <p style="margin-bottom:1rem;color:var(--text-muted);font-size:0.9rem;">
+          Paste or type a feature control frame (e.g. <code>⌀0.1Ⓜ A B C</code> or <code>⊥ 0.05 A</code>). 
+          Checks follow common ASME Y14.5-2018 rules for symbol applicability, zone shape, modifiers, and datum references.
+        </p>
+        <div class="fcf-input-row">
+          <input type="text" id="fcfInput" placeholder="Example: ⌀0.05Ⓜ A B C   or   ⌶ 0.02   or   ⊥0.1 A" spellcheck="false">
+          <button class="btn" id="validateFcf">Validate</button>
+        </div>
+        <div class="fcf-preview" id="fcfPreview">Enter a frame above…</div>
+        <div class="results" id="fcfResults"></div>
+      </div>
+      <div class="card">
+        <h3>Quick reference – Geometric characteristics</h3>
+        <ul>
+          <li><strong>Form</strong> (— ⌶ ○ ⌭): never take datum references.</li>
+          <li><strong>Orientation</strong> (⊥ ∥ ∠): require at least one datum.</li>
+          <li><strong>Location</strong> (⌖ ⊕): almost always require datums; position is the most common.</li>
+          <li><strong>Profile</strong> (⌒ ⌓): datums optional (without = form only; with = also locate/orient).</li>
+          <li><strong>Runout</strong> (↗ ⌰): always require a datum axis of rotation.</li>
+          <li><strong>2018 note:</strong> Concentricity (◎) and Symmetry (⌯) were removed. Prefer position, profile or runout.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- CHECKLIST -->
+    <section id="checklist" class="panel">
+      <div class="card">
+        <h2>✅ Drawing Review Checklist (ASME Y14.5 oriented)</h2>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-text" id="progressText">0 / 0 checked</div>
+
+        <div class="checklist-cat">
+          <h3>1. Title Block &amp; Notes</h3>
+          <label class="check-item"><input type="checkbox" data-cat="title"><div class="content"><div class="title">Standard &amp; edition called out</div><div class="desc">e.g. “INTERPRET DIMENSIONS AND TOLERANCES PER ASME Y14.5-2018”</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="title"><div class="content"><div class="title">General tolerance block present and process-appropriate</div><div class="desc">Title-block defaults cover dimensions that have no direct tolerance.</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="title"><div class="content"><div class="title">Units, scale, projection method, and material clearly stated</div><div class="desc">Projection symbol must match the actual view arrangement (1st vs 3rd angle).</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="title"><div class="content"><div class="title">Revision history and approval signatures current</div><div class="desc">Drawing is under formal control.</div></div></label>
+        </div>
+
+        <div class="checklist-cat">
+          <h3>2. Views</h3>
+          <label class="check-item"><input type="checkbox" data-cat="views"><div class="content"><div class="title">Sufficient views to fully define the part</div><div class="desc">Every critical feature is visible and dimensionable without scaling the print.</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="views"><div class="content"><div class="title">Correct orthographic projection and consistent orientation</div><div class="desc">Views align; hidden lines and center lines used appropriately.</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="views"><div class="content"><div class="title">Sections, details, and auxiliaries used where needed</div><div class="desc">Internal features and true shapes of inclined surfaces are clear.</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="views"><div class="content"><div class="title">No unnecessary or redundant views</div><div class="desc">Keep the sheet readable; avoid clutter.</div></div></label>
+        </div>
+
+        <div class="checklist-cat">
+          <h3>3. Dimensions</h3>
+          <label class="check-item"><input type="checkbox" data-cat="dims"><div class="content"><div class="title">Every feature fully defined for size, location, orientation and form</div><div class="desc">Nothing left to interpretation or scaling.</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="dims"><div class="content"><div class="title">No double dimensioning</div><div class="desc">A feature is not controlled by two independent size or location requirements that can conflict.</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="dims"><div class="content"><div class="title">Locating dimensions for position / profile / angularity are basic</div><div class="desc">Boxed dimensions; the geometric tolerance carries the allowable variation.</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="dims"><div class="content"><div class="title">Reference dimensions shown in parentheses</div><div class="desc">They are informational only and not inspected.</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="dims"><div class="content"><div class="title">All non-basic dimensions have an explicit or general tolerance</div><div class="desc">No “naked” dimensions that fall outside the title-block defaults.</div></div></label>
+        </div>
+
+        <div class="checklist-cat">
+          <h3>4. Datums</h3>
+          <label class="check-item"><input type="checkbox" data-cat="datums"><div class="content"><div class="title">Datum features chosen for function / assembly, not just convenience</div><div class="desc">Primary datum usually the most important mating or mounting surface.</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="datums"><div class="content"><div class="title">Every datum letter referenced in a frame exists on the drawing</div><div class="desc">No orphan letters; no I, O or Q used as datum identifiers.</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="datums"><div class="content"><div class="title">Datum order of precedence is logical and establishes a complete DRF</div><div class="desc">Primary → Secondary → Tertiary constrains the needed degrees of freedom.</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="datums"><div class="content"><div class="title">Datum feature symbols correctly applied (and targets where needed)</div><div class="desc">Symbols attached to the correct features or extension lines.</div></div></label>
+        </div>
+
+        <div class="checklist-cat">
+          <h3>5. Feature Control Frames &amp; GD&amp;T</h3>
+          <label class="check-item"><input type="checkbox" data-cat="gdt"><div class="content"><div class="title">Each FCF symbol fits the feature type</div><div class="desc">Form never has datums; orientation/location/runout have appropriate datums.</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="gdt"><div class="content"><div class="title">Diameter symbol (⌀) present when the tolerance zone is cylindrical</div><div class="desc">Especially important for position of holes/pins.</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="gdt"><div class="content"><div class="title">Material condition modifiers (Ⓜ Ⓛ) used only on features of size</div><div class="desc">Never on flat faces or on the tolerance value of circularity, cylindricity, profile or runout.</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="gdt"><div class="content"><div class="title">No concentricity or symmetry symbols on Y14.5-2018 drawings</div><div class="desc">These were removed; use position, profile or runout instead.</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="gdt"><div class="content"><div class="title">Zero tolerance only appears with MMC/LMC on a feature of size (bonus applies)</div><div class="desc">A hard zero on a surface is not manufacturable or inspectable in the usual sense.</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="gdt"><div class="content"><div class="title">Composite frames and multiple single-segment frames used correctly when needed</div><div class="desc">Pattern location vs feature-to-feature refinement is clear.</div></div></label>
+        </div>
+
+        <div class="checklist-cat">
+          <h3>6. Inspectability &amp; Completeness</h3>
+          <label class="check-item"><input type="checkbox" data-cat="inspect"><div class="content"><div class="title">Specified datum reference frames can be practically established</div><div class="desc">Shop or CMM can build the setup described by the datums.</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="inspect"><div class="content"><div class="title">Critical characteristics identified per company practice</div><div class="desc">Key or critical characteristics marked for special attention.</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="inspect"><div class="content"><div class="title">Surface finish, threads, heat treatment and other notes complete and consistent</div><div class="desc">No conflicting or missing process requirements.</div></div></label>
+          <label class="check-item"><input type="checkbox" data-cat="inspect"><div class="content"><div class="title">Drawing has been reviewed by quality / manufacturing before release</div><div class="desc">Cross-functional check reduces downstream questions and scrap.</div></div></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- REPORT -->
+    <section id="report" class="panel">
+      <div class="card">
+        <h2>📋 Findings Report</h2>
+        <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:1rem;">
+          Record issues discovered during the review. Export or copy the summary when finished.
+        </p>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1rem;">
+          <input type="text" id="findingText" placeholder="Describe the issue…" style="flex:1;min-width:200px;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:0.6rem 0.9rem;border-radius:8px;">
+          <select id="findingSev" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:0.6rem;border-radius:8px;">
+            <option value="critical">Critical</option>
+            <option value="warning" selected>Warning</option>
+            <option value="info">Info / Suggestion</option>
+          </select>
+          <button class="btn" id="addFinding">Add</button>
+        </div>
+        <div id="findingsList"></div>
+        <div style="margin-top:1.25rem;display:flex;gap:0.75rem;flex-wrap:wrap;">
+          <button class="btn btn-secondary" id="exportReport">Copy Report to Clipboard</button>
+          <button class="btn btn-secondary" id="clearFindings">Clear All</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GUIDANCE -->
+    <section id="guidance" class="panel">
+      <div class="card">
+        <h2>📚 Expert Guidance – Common Pitfalls</h2>
+        <div class="guidance-grid">
+          <div class="guide-card">
+            <h4>Missing or wrong projection symbol</h4>
+            <p>Third-angle vs first-angle mismatch confuses shops worldwide. Always verify the symbol matches the view arrangement.</p>
+          </div>
+          <div class="guide-card">
+            <h4>Under-defined geometry</h4>
+            <p>Features that can only be measured by scaling the print are a classic release error. Every size and location must be explicit.</p>
+          </div>
+          <div class="guide-card">
+            <h4>Double dimensioning</h4>
+            <p>A ± coordinate plus a position tolerance on the same feature creates conflict. Locate with basic dimensions and let the FCF carry the tolerance.</p>
+          </div>
+          <div class="guide-card">
+            <h4>Illegal material condition</h4>
+            <p>Ⓜ or Ⓛ on a surface (non-feature-of-size) or on certain form/profile/runout tolerances is invalid. Bonus tolerance only applies to features of size.</p>
+          </div>
+          <div class="guide-card">
+            <h4>Form tolerance with datums</h4>
+            <p>Flatness, straightness, circularity and cylindricity control a feature against itself. They never reference datums.</p>
+          </div>
+          <div class="guide-card">
+            <h4>Missing ⌀ on cylindrical zones</h4>
+            <p>Position of a hole without the diameter symbol changes a cylindrical tolerance zone into a non-cylindrical one and reduces available tolerance.</p>
+          </div>
+          <div class="guide-card">
+            <h4>Retired symbols (2018)</h4>
+            <p>Concentricity and symmetry were removed from Y14.5-2018. Use position, profile or runout for the same functional intent.</p>
+          </div>
+          <div class="guide-card">
+            <h4>Datum selection</h4>
+            <p>Choose datums that reflect how the part is located in the assembly or fixture, not merely the surfaces that are easy to dimension from.</p>
+          </div>
+          <div class="guide-card">
+            <h4>Zero tolerance without modifier</h4>
+            <p>A hard zero on a flat face cannot be produced or verified in the ordinary sense. Zero at MMC on a feature of size is meaningful because of bonus.</p>
+          </div>
+          <div class="guide-card">
+            <h4>Inspectability</h4>
+            <p>If the datum reference frame cannot be practically established on the shop floor or CMM, the requirement is not useful regardless of how correctly it is written.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>About this prototype</h3>
+        <p style="color:var(--text-muted);font-size:0.9rem;">
+          Built as an ASME Y14.5-oriented drawing review aid. It implements the most frequent rule checks for feature control frames and provides a structured checklist covering views, dimensions, datums, GD&amp;T and inspectability. 
+          It is not a substitute for a full visual AI analysis of a PDF drawing. For automated extraction and rule application across entire multi-sheet packages, commercial tools that combine drawing OCR with Y14.5 rule engines are the practical path.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    ASME Y14.5 Drawing Checker · Prototype for educational &amp; review support · Not an official ASME product
+  </footer>
+
+  <script>
+    // Navigation
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.panel).classList.add('active');
+      });
+    });
+
+    // Upload
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const runSim = document.getElementById('runSim');
+    const simResults = document.getElementById('simResults');
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length) handleFile(fileInput.files[0]);
+    });
+    document.getElementById('clearFile').addEventListener('click', () => {
+      fileInput.value = '';
+      fileInfo.classList.remove('visible');
+      runSim.disabled = true;
+      simResults.style.display = 'none';
+    });
+    document.getElementById('goChecklist').addEventListener('click', () => {
+      document.querySelector('[data-panel="checklist"]').click();
+    });
+    runSim.addEventListener('click', () => {
+      simResults.style.display = 'block';
+      simResults.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    function handleFile(file) {
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+        alert('Please select a PDF file.');
+        return;
+      }
+      fileName.textContent = file.name;
+      fileSize.textContent = (file.size / 1024).toFixed(1) + ' KB';
+      fileInfo.classList.add('visible');
+      runSim.disabled = false;
+    }
+
+    // FCF Validator
+    const fcfInput = document.getElementById('fcfInput');
+    const fcfPreview = document.getElementById('fcfPreview');
+    const fcfResults = document.getElementById('fcfResults');
+
+    document.getElementById('validateFcf').addEventListener('click', validateFcf);
+    fcfInput.addEventListener('keydown', e => { if (e.key === 'Enter') validateFcf(); });
+
+    // Simple symbol maps (common representations)
+    const formSymbols = ['—', '–', 'flatness', 'straightness', '○', 'circ', 'circularity', '⌭', 'cylindricity', '⌶'];
+    const orientSymbols = ['⊥', 'perp', '∥', 'para', '∠', 'ang'];
+    const locSymbols = ['⌖', 'pos', 'position', '⊕', 'conc', '◎', 'sym', '⌯'];
+    const profileSymbols = ['⌒', 'profile', '⌒', 'line profile', 'surface profile', '⌓'];
+    const runoutSymbols = ['↗', 'runout', 'circular runout', '⌰', 'total runout'];
+
+    function normalize(str) {
+      return str.toLowerCase().replace(/\s+/g, ' ').trim();
+    }
+
+    function validateFcf() {
+      const raw = fcfInput.value.trim();
+      fcfResults.innerHTML = '';
+      if (!raw) {
+        fcfPreview.textContent = 'Enter a frame above…';
+        return;
+      }
+
+      // Visual preview (very simple tokenization)
+      const tokens = raw.split(/\s+/);
+      fcfPreview.innerHTML = tokens.map(t => `<span class="fcf-box">${escapeHtml(t)}</span>`).join(' ');
+
+      const results = [];
+      const n = normalize(raw);
+
+      // Detect characteristic type (heuristic)
+      let type = 'unknown';
+      if (formSymbols.some(s => n.includes(normalize(s))) || /flatness|straightness|circularity|cylindricity/.test(n)) type = 'form';
+      else if (orientSymbols.some(s => n.includes(normalize(s))) || /perpendicularity|parallelism|angularity/.test(n)) type = 'orientation';
+      else if (/position|⌖|pos\b/.test(n)) type = 'position';
+      else if (/profile|⌒|⌓/.test(n)) type = 'profile';
+      else if (/runout|↗|⌰/.test(n)) type = 'runout';
+      else if (/concentricity|◎|symmetry|⌯/.test(n)) type = 'retired';
+
+      // 1. Symbol fit / datums
+      const hasDatum = /[A-H]|[J-N]|[P-Z]/.test(raw.replace(/[0-9.,⌀Øø]/LMC|RFS|S]/g, ''));
+      if (type === 'form' && hasDatum) {
+        results.push({ status: 'fail', msg: 'Form tolerances (flatness, straightness, circularity, cylindricity) must not reference datums. They control the feature against itself.' });
+      } else if (type === 'form') {
+        results.push({ status: 'pass', msg: 'Form characteristic correctly has no datum references.' });
+      }
+      if ((type === 'orientation' || type === 'position' || type === 'runout') && !hasDatum) {
+        results.push({ status: 'fail', msg: 'Orientation, position and runout tolerances normally require at least one datum reference.' });
+      }
+      if (type === 'retired') {
+        results.push({ status: 'fail', msg: 'Concentricity and symmetry were removed in ASME Y14.5-2018. Prefer position, profile or runout for the same intent.' });
+      }
+
+      // 2. Diameter symbol for cylindrical zones (heuristic for position)
+      if (type === 'position') {
+        const hasDia = /[⌀Øø]|dia|diameter/.test(n) || /⌀/.test(raw);
+        if (!hasDia && /[0-9]/.test(raw)) {
+          results.push({ status: 'warn', msg: 'Position of a cylindrical feature (hole/pin) usually needs the diameter symbol (⌀) so the tolerance zone is cylindrical. Confirm the zone shape is intentional.' });
+        } else if (hasDia) {
+          results.push({ status: 'pass', msg: 'Diameter symbol present (or indicated) – good for cylindrical tolerance zones.' });
+        }
+      }
+
+      // 3. Material condition modifiers
+      const hasMMC = /[ⓂM]|mmc|maximum material/.test(n) || /Ⓜ/.test(raw);
+      const hasLMC = /[ⓁL]|lmc|least material/.test(n) || /Ⓛ/.test(raw);
+      if ((hasMMC || hasLMC) && type === 'form') {
+        results.push({ status: 'fail', msg: 'Material condition modifiers are not applied to form tolerances in the usual way; confirm feature-of-size applicability.' });
+      }
+      if ((hasMMC || hasLMC) && (type === 'profile' || type === 'runout')) {
+        results.push({ status: 'warn', msg: 'Ⓜ/Ⓛ on the tolerance value of profile or runout is generally not permitted. Material condition on a datum reference (feature of size) can be valid.' });
+      }
+      if (hasMMC || hasLMC) {
+        results.push({ status: 'pass', msg: 'Material condition modifier detected. Remember: it applies only to features of size.' });
+      }
+
+      // 4. Zero tolerance
+      if (/\b0\b|0\.0+/.test(n) && !hasMMC && !hasLMC) {
+        results.push({ status: 'warn', msg: 'A hard zero tolerance on a surface is usually not practical. Zero at MMC on a feature of size is meaningful because of bonus tolerance.' });
+      }
+
+      // 5. Datum letter hygiene
+      if (/[IOQ]/.test(raw.replace(/[0-9.,]/g, ''))) {
+        results.push({ status: 'fail', msg: 'Datum letters I, O and Q are not used (easily confused with numbers or each other).' });
+      }
+
+      // 6. Basic dimensions reminder
+      if (type === 'position' || type === 'profile' || type === 'orientation') {
+        results.push({ status: 'pass', msg: 'Reminder: locating/orienting dimensions for this control should be basic (theoretically exact / boxed).' });
+      }
+
+      if (results.length === 0) {
+        results.push({ status: 'pass', msg: 'No obvious rule violations detected by the heuristic checks. Always confirm against the full drawing context and the current edition of Y14.5.' });
+      }
+
+      results.forEach(r => {
+        const div = document.createElement('div');
+        div.className = `result-item ${r.status}`;
+        div.innerHTML = `<span class="badge ${r.status}">${r.status}</span><div class="msg">${escapeHtml(r.msg)}</div>`;
+        fcfResults.appendChild(div);
+      });
+    }
+
+    function escapeHtml(text) {
+      const d = document.createElement('div');
+      d.textContent = text;
+      return d.innerHTML;
+    }
+
+    // Checklist progress
+    const checkboxes = document.querySelectorAll('#checklist input[type="checkbox"]');
+    const progressFill = document.getElementById('progressFill');
+    const progressText = document.getElementById('progressText');
+    const totalChecks = checkboxes.length;
+
+    function updateProgress() {
+      const checked = document.querySelectorAll('#checklist input[type="checkbox"]:checked').length;
+      const pct = totalChecks ? (checked / totalChecks * 100) : 0;
+      progressFill.style.width = pct + '%';
+      progressText.textContent = `${checked} / ${totalChecks} checked`;
+    }
+    checkboxes.forEach(cb => cb.addEventListener('change', updateProgress));
+    updateProgress();
+
+    // Findings report
+    const findings = [];
+    const findingsList = document.getElementById('findingsList');
+    document.getElementById('addFinding').addEventListener('click', () => {
+      const text = document.getElementById('findingText').value.trim();
+      const sev = document.getElementById('findingSev').value;
+      if (!text) return;
+      findings.push({ text, sev });
+      document.getElementById('findingText').value = '';
+      renderFindings();
+    });
+    document.getElementById('clearFindings').addEventListener('click', () => {
+      findings.length = 0;
+      renderFindings();
+    });
+    document.getElementById('exportReport').addEventListener('click', () => {
+      if (findings.length === 0) {
+        alert('No findings to export.');
+        return;
+      }
+      let report = 'ASME Y14.5 Drawing Checker – Findings Report\n';
+      report += 'Generated: ' + new Date().toLocaleString() + '\n\n';
+      findings.forEach((f, i) => {
+        report += `${i + 1}. [${f.sev.toUpperCase()}] ${f.text}\n`;
+      });
+      navigator.clipboard.writeText(report).then(() => alert('Report copied to clipboard.')).catch(() => {
+        prompt('Copy this report:', report);
+      });
+    });
+
+    function renderFindings() {
+      findingsList.innerHTML = '';
+      findings.forEach((f, i) => {
+        const div = document.createElement('div');
+        div.className = `finding ${f.sev}`;
+        div.innerHTML = `<div class="sev ${f.sev}">${f.sev}</div><div class="text">${escapeHtml(f.text)}</div>`;
+        findingsList.appendChild(div);
+      });
+    }
+  </script>
+</body>
+</html>
