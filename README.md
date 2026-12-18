@@ -2,7 +2,7 @@
 
 A lightweight, browser-based prototype tool to help review engineering drawings against common ASME Y14.5 practices (primarily the 2018 edition). This is intended for educational purposes and not for profit. It is our first try using Grok.
 
-## What it does
+## What it does 
 
 - **Feature Control Frame (FCF) Validator** – Paste any GD&T frame and get immediate feedback on common rule issues (symbol applicability, datum usage, diameter symbol, material condition modifiers, retired symbols, etc.).
 - **Interactive Checklist** – Structured review covering:
